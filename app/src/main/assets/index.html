@@ -58,7 +58,7 @@ function draw(){
     const start=()=>{timer=setTimeout(()=>{if(confirm('حذف هذا اليوم؟ سيتم حذف بياناته أيضاً.')){undoSnapshot=JSON.parse(JSON.stringify(state));state.rows.splice(ri,1);$('undo').disabled=false;save();draw()}},650)};
     const stop=()=>{if(timer)clearTimeout(timer)};
     td.addEventListener('touchstart',start,{passive:true});td.addEventListener('touchend',stop);td.addEventListener('touchmove',stop);
-    td.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('حذف هذا اليوم؟ سيتم حذف بياناته أيضاً.')){state.rows.splice(ri,1);save();draw()}});
+    td.addEventListener('contextmenu',e=>{e.preventDefault();if(confirm('حذف هذا اليوم؟ سيتم حذف بياناته أيضاً.')){undoSnapshot=JSON.parse(JSON.stringify(state));state.rows.splice(ri,1);$('undo').disabled=false;save();draw()}});
    }else if(ci===1){
     td.textContent=row[ci]||'';
     td.className='date-cell';
@@ -124,6 +124,17 @@ $('clear').onclick=()=>{if(confirm('مسح بيانات هذا الشهر؟')){s
 $('resetmonth').onclick=()=>{if(confirm('إعادة إنشاء جدول الشهر؟')){state=fresh();save();draw()}};
 m.onchange=load;y.onchange=load;
 $('export').onclick=()=>{let csv=[state.heads,...state.rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`MySheets-${y.value}-${+m.value+1}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+
+$('dark').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('mysheets-dark',document.body.classList.contains('dark')?'1':'0');$('dark').textContent=document.body.classList.contains('dark')?'الوضع النهاري':'الوضع الليلي'};
+if(localStorage.getItem('mysheets-dark')==='1'){document.body.classList.add('dark');$('dark').textContent='الوضع النهاري'}
+$('backup').onclick=()=>{const months={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^mysheets-\\d{4}-\\d+$/.test(k))months[k]=localStorage.getItem(k)}const blob=new Blob([JSON.stringify({app:'My Sheets',version:1,exportedAt:new Date().toISOString(),months},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MySheets-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('restore').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!data.months||typeof data.months!=='object'||Array.isArray(data.months))throw Error('invalid');if(!confirm('استرجاع النسخة قد يعوض بيانات الأشهر الموجودة. هل تريد المتابعة؟'))return;for(const [k,v] of Object.entries(data.months)){if(/^mysheets-\\d{4}-\\d+$/.test(k)&&typeof v==='string')localStorage.setItem(k,v)}alert('تم استرجاع النسخة الاحتياطية.');load()}catch(err){alert('الملف غير صالح أو تالف.')}finally{$('restoreFile').value=''}};
+$('print').onclick=()=>window.print();
+$('undo').onclick=()=>{if(!undoSnapshot)return;state=undoSnapshot;undoSnapshot=null;$('undo').disabled=true;save();draw()};
+$('lock').onclick=()=>{const old=localStorage.getItem('mysheets-pin');const current=prompt(old?'أدخل رمز PIN الحالي:':'أنشئ رمز PIN من 4 إلى 8 أرقام:');if(current===null)return;if(old&&current!==old){alert('الرمز الحالي غير صحيح.');return}if(!old&&!/^\\d{4,8}$/.test(current)){alert('الرمز يجب أن يتكون من 4 إلى 8 أرقام.');return}const next=prompt('أدخل الرمز الجديد (4 إلى 8 أرقام)، أو اتركه فارغاً لإزالة القفل:');if(next===null)return;if(next===''){localStorage.removeItem('mysheets-pin');alert('تم إلغاء رمز القفل.')}else if(/^\\d{4,8}$/.test(next)){localStorage.setItem('mysheets-pin',next);alert('تم تعيين رمز القفل.')}else alert('الرمز يجب أن يتكون من 4 إلى 8 أرقام.')};
+(function checkPin(){const pin=localStorage.getItem('mysheets-pin');if(!pin)return;const entered=prompt('My Sheets مقفل. أدخل رمز PIN:');if(entered!==pin){document.body.innerHTML='<main style="padding:30px;text-align:center">رمز PIN غير صحيح. أغلق التطبيق وأعد فتحه وحاول مجدداً.</main>'}})();
+
 load();
 })();
 </script></body></html>
