@@ -77,6 +77,8 @@ function draw(){
 function refreshTotals(){
  const rows=$('tbody').querySelectorAll('tr.weekly-total');
  rows.forEach((tr,i)=>{state.heads.forEach((_,ci)=>{if(ci>0){let start=i*7,end=Math.min(start+7,state.rows.length),v=totalFor(start,end,ci);tr.children[ci].textContent=v===null?'—':Number(v.toFixed(2)).toLocaleString('en-US')}})});
+ const mt=$('tbody').querySelector('tr.monthly-total');
+ if(mt)state.heads.forEach((_,ci)=>{if(ci>0){let v=totalFor(0,state.rows.length,ci);mt.children[ci].textContent=v===null?'—':Number(v.toFixed(2)).toLocaleString('en-US')}});
 }
 $('addrow').onclick=()=>{state.rows.push(Array(state.heads.length).fill(''));save();draw()};
 $('addcol').onclick=()=>{let v=prompt('اسم العمود الجديد:','عمود جديد');if(v&&v.trim()){state.heads.push(v.trim());state.rows.forEach(r=>r.push(''));save();draw()}};
