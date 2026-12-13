@@ -13,21 +13,18 @@ let now=new Date();for(let n=now.getFullYear()-2;n<=now.getFullYear()+5;n++)y.ad
 m.value=now.getMonth();y.value=now.getFullYear();
 let state,editing=null,undoSnapshot=null;const key=()=>`mysheets-${y.value}-${m.value}`;
 function fresh(){
- const count=new Date(Date.UTC(+y.value,+m.value+1,0)).getUTCDate();
- return{heads:['اليوم','التاريخ','الخانة'],rows:Array.from({length:count},(_,i)=>[days[new Date(Date.UTC(+y.value,+m.value,i+1)).getUTCDay()],String(i+1),''])};
+ const count=new Date(Date.UTC(+y.value,+m.value+1,0)).getUTCDate(),rows=[];
+ for(let d=1;d<=count;d++){const wd=new Date(Date.UTC(+y.value,+m.value,d)).getUTCDay();if(wd!==0)rows.push([days[wd],String(d),''])}
+ return{heads:['اليوم','التاريخ','الخانة'],rows};
 }
 function migrate(s){
  if(!s||!Array.isArray(s.heads)||!Array.isArray(s.rows))return fresh();
- if(s.heads[1]!=='التاريخ'){
-  s.heads.splice(1,0,'التاريخ');
-  s.rows.forEach((r,i)=>r.splice(1,0,String(i+1)));
- }
- const count=new Date(Date.UTC(+y.value,+m.value+1,0)).getUTCDate();
- s.rows.forEach((r,i)=>{
-  while(r.length<s.heads.length)r.push('');
-  r[1]=String(i+1);
- });
- return s;
+ const heads=[...s.heads];if(heads[1]!=='التاريخ'){heads.splice(1,0,'التاريخ')}
+ const byDate=new Map();
+ s.rows.forEach((r,i)=>{const date=heads[1]==='التاريخ'?(s.heads[1]==='التاريخ'?r[1]:i+1):i+1;byDate.set(String(date),r)});
+ const count=new Date(Date.UTC(+y.value,+m.value+1,0)).getUTCDate(),rows=[];
+ for(let d=1;d<=count;d++){const wd=new Date(Date.UTC(+y.value,+m.value,d)).getUTCDay();if(wd===0)continue;const old=byDate.get(String(d));let row=old?[...old]:[days[wd],String(d),''];while(row.length<heads.length)row.push('');row[0]=days[wd];row[1]=String(d);rows.push(row)}
+ return{heads,rows};
 }
 function save(){try{localStorage.setItem(key(),JSON.stringify(state));$('status').textContent='تم الحفظ تلقائياً ✓'}catch(e){$('status').textContent='تعذر الحفظ'}}
 function load(){try{state=JSON.parse(localStorage.getItem(key()))}catch(e){state=null}state=migrate(state||fresh());save();draw()}
@@ -73,12 +70,15 @@ function draw(){
    r.appendChild(td);
   });
   $('tbody').appendChild(r);
-  if((ri+1)%7===0||ri===state.rows.length-1){
-   let end=ri+1,start=Math.floor(ri/7)*7;
+  const currentDate=Number(row[1]),nextRow=state.rows[ri+1],nextDate=nextRow?Number(nextRow[1]):null;
+  const currentWeek=Math.floor((new Date(Date.UTC(+y.value,+m.value,currentDate)).getUTCDay()+6)/7);
+  const nextWeek=nextRow?Math.floor((new Date(Date.UTC(+y.value,+m.value,nextDate)).getUTCDay()+6)/7):-1;
+  if(!nextRow||nextWeek!==currentWeek){
+   let end=ri+1,start=ri;while(start>0){const prevDate=Number(state.rows[start-1][1]);const prevWeek=Math.floor((new Date(Date.UTC(+y.value,+m.value,prevDate)).getUTCDay()+6)/7);if(prevWeek!==currentWeek)break;start--}
    let sumRow=document.createElement('tr');sumRow.className='weekly-total';
    state.heads.forEach((_,ci)=>{
     let td=document.createElement('td');
-    if(ci===0)td.textContent='مجموع الأسبوع '+(Math.floor(ri/7)+1);
+    if(ci===0)td.textContent='مجموع الأسبوع';
     else if(ci===1)td.textContent='';
     else td.textContent=showTotal(totalFor(start,end,ci));
     sumRow.appendChild(td);
