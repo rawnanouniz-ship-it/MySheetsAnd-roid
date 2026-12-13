@@ -185,7 +185,7 @@ $('weeks').onclick=()=>{
   state.rows[item.i][ci]=val;save();draw();alert('تم تعديل بيانات الأسبوع.');
  }else alert('اختار تعديل أو حذف.');
 };
-\n$('print').onclick=()=>window.print();
+$('print').onclick=()=>window.print();
 $('undo').onclick=()=>{if(!undoSnapshot)return;state=undoSnapshot;undoSnapshot=null;$('undo').disabled=true;save();draw()};
 $('lock').onclick=()=>{const old=localStorage.getItem('mysheets-pin');const current=prompt(old?'أدخل رمز PIN الحالي:':'أنشئ رمز PIN من 4 إلى 8 أرقام:');if(current===null)return;if(old&&current!==old){alert('الرمز الحالي غير صحيح.');return}if(!old&&!/^\\d{4,8}$/.test(current)){alert('الرمز يجب أن يتكون من 4 إلى 8 أرقام.');return}const next=prompt('أدخل الرمز الجديد (4 إلى 8 أرقام)، أو اتركه فارغاً لإزالة القفل:');if(next===null)return;if(next===''){localStorage.removeItem('mysheets-pin');alert('تم إلغاء رمز القفل.')}else if(/^\\d{4,8}$/.test(next)){localStorage.setItem('mysheets-pin',next);alert('تم تعيين رمز القفل.')}else alert('الرمز يجب أن يتكون من 4 إلى 8 أرقام.')};
 (function checkPin(){const pin=localStorage.getItem('mysheets-pin');if(!pin)return;const entered=prompt('My Sheets مقفل. أدخل رمز PIN:');if(entered!==pin){document.body.innerHTML='<main style="padding:30px;text-align:center">رمز PIN غير صحيح. أغلق التطبيق وأعد فتحه وحاول مجدداً.</main>'}})();
