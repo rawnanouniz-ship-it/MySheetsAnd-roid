@@ -71,10 +71,12 @@ function draw(){
   });
   $('tbody').appendChild(r);
   const currentDate=Number(row[1]),nextRow=state.rows[ri+1],nextDate=nextRow?Number(nextRow[1]):null;
-  const currentWeek=Math.floor((new Date(Date.UTC(+y.value,+m.value,currentDate)).getUTCDay()+6)/7);
-  const nextWeek=nextRow?Math.floor((new Date(Date.UTC(+y.value,+m.value,nextDate)).getUTCDay()+6)/7):-1;
+  const currentDow=new Date(Date.UTC(+y.value,+m.value,currentDate)).getUTCDay();
+  const currentWeek=currentDate-((currentDow+6)%7);
+  const nextDow=nextRow?new Date(Date.UTC(+y.value,+m.value,nextDate)).getUTCDay():0;
+  const nextWeek=nextRow?nextDate-((nextDow+6)%7):-1;
   if(!nextRow||nextWeek!==currentWeek){
-   let end=ri+1,start=ri;while(start>0){const prevDate=Number(state.rows[start-1][1]);const prevWeek=Math.floor((new Date(Date.UTC(+y.value,+m.value,prevDate)).getUTCDay()+6)/7);if(prevWeek!==currentWeek)break;start--}
+   let end=ri+1,start=ri;while(start>0){const prevDate=Number(state.rows[start-1][1]);const prevDow=new Date(Date.UTC(+y.value,+m.value,prevDate)).getUTCDay();const prevWeek=prevDate-((prevDow+6)%7);if(prevWeek!==currentWeek)break;start--}
    let sumRow=document.createElement('tr');sumRow.className='weekly-total';
    state.heads.forEach((_,ci)=>{
     let td=document.createElement('td');
